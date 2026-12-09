@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Depression</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #05050c;
+      color: #f0edff;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .mode-switch {
+      position: fixed;
+      z-index: 2;
+      top: 20px;
+      left: 50%;
+      display: flex;
+      gap: 12px;
+      transform: translateX(-50%);
+    }
+
+    .mode-switch button {
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(168, 205, 255, 0.45);
+      border-radius: 50%;
+      background: rgba(5, 5, 12, 0.78);
+      color: #b9b3d5;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .mode-switch button[aria-pressed="true"] {
+      border-color: #75baff;
+      background: rgba(44, 104, 182, 0.65);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(72, 166, 255, 0.55);
+    }
+
+    .code-form {
+      position: fixed;
+      z-index: 2;
+      top: 78px;
+      left: 50%;
+      display: flex;
+      gap: 8px;
+      transform: translateX(-50%);
+    }
+
+    .code-form input,
+    .code-form button {
+      min-height: 38px;
+      border: 1px solid rgba(168, 205, 255, 0.45);
+      border-radius: 6px;
+      background: rgba(5, 5, 12, 0.82);
+      color: #f0edff;
+      font: inherit;
+    }
+
+    .code-form input {
+      width: min(58vw, 220px);
+      padding: 0 10px;
+    }
+
+    .code-form input::placeholder {
+      color: #b9b3d5;
+    }
+
+    .code-form button {
+      padding: 0 13px;
+      cursor: pointer;
+    }
+
+    .code-message {
+      position: fixed;
+      z-index: 2;
+      top: 124px;
+      left: 50%;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      margin: 0;
+      transform: translateX(-50%);
+      color: #e4e6ff;
+      font-size: 13px;
+      text-align: center;
+      text-shadow: 0 0 10px rgba(72, 166, 255, 0.7);
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(86, 46, 151, 0.42), transparent 34%),
+        radial-gradient(ellipse at 18% 80%, rgba(20, 91, 128, 0.22), transparent 38%),
+        radial-gradient(ellipse at 84% 18%, rgba(118, 37, 91, 0.2), transparent 36%);
+      filter: blur(26px);
+      animation: light-drift 12s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      background:
+        radial-gradient(150px circle at var(--pointer-x, 50vw) var(--pointer-y, 50vh), rgba(72, 166, 255, 0.55), transparent 74%),
+        repeating-linear-gradient(0deg, transparent 0 3px, rgba(255, 255, 255, 0.018) 4px),
+        radial-gradient(ellipse, transparent 40%, rgba(0, 0, 0, 0.72) 100%);
+    }
+
+    .title {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: 300 30px Arial, Helvetica, sans-serif;
+      letter-spacing: 0.28em;
+      text-shadow:
+        0 0 8px rgba(197, 177, 255, 0.9),
+        0 0 24px rgba(130, 88, 255, 0.7),
+        0 0 56px rgba(78, 42, 166, 0.55);
+      transform: translate3d(var(--move-x, 0px), var(--move-y, 0px), 0);
+      animation: title-glow 4s ease-in-out infinite alternate;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .title:focus-visible {
+      outline: 1px solid rgba(168, 205, 255, 0.8);
+      outline-offset: 8px;
+    }
+
+    .title.is-dragging {
+      cursor: grabbing;
+    }
+
+    .title.is-bouncing {
+      animation: title-glow 4s ease-in-out infinite alternate;
+    }
+
+    .title-label {
+      display: inline-block;
+    }
+
+    .title.is-bouncing .title-label {
+      animation: bounce 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .mode-image {
+      display: none;
+      width: min(54vw, 230px);
+      height: auto;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    body[data-mode="2"] .title-label {
+      display: none;
+    }
+
+    .title.is-bouncing .mode-image {
+      animation: bounce 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    body[data-mode="2"] .title.is-bouncing .mode-image {
+      animation-duration: 137.5ms;
+    }
+
+    body[data-mode="2"] .mode-image {
+      display: block;
+    }
+
+    body.disco::before {
+      background: conic-gradient(
+        from 0deg,
+        #ff2670,
+        #ffad32,
+        #f6ff58,
+        #50ffb0,
+        #45dbff,
+        #675bff,
+        #ef4cff,
+        #ff2670
+      );
+      filter: blur(40px) saturate(1.7);
+      opacity: 0.78;
+      animation: disco-spin 8s linear infinite;
+    }
+
+    body.disco::after {
+      background:
+        radial-gradient(150px circle at var(--pointer-x, 50vw) var(--pointer-y, 50vh), rgba(255, 255, 255, 0.22), transparent 74%),
+        repeating-linear-gradient(0deg, transparent 0 3px, rgba(255, 255, 255, 0.018) 4px),
+        radial-gradient(ellipse, transparent 60%, rgba(0, 0, 0, 0.25) 100%);
+    }
+
+    body.disco .title {
+      animation: title-glow 4s ease-in-out infinite alternate, disco-hue 5s linear infinite;
+    }
+
+    body.disco .title-label {
+      text-shadow:
+        0 0 8px #fff,
+        0 0 22px #ff36c8,
+        0 0 42px #42e7ff,
+        0 0 60px #b1ff4a;
+    }
+
+    body.disco .mode-switch button[aria-pressed="true"],
+    body.disco .code-form button {
+      animation: disco-hue 5s linear infinite;
+    }
+
+    body.disco .code-form input {
+      border-color: #e881ff;
+      box-shadow: 0 0 14px rgba(232, 129, 255, 0.55);
+    }
+
+    body.sound-colors {
+      animation: sound-color-cycle 10s ease-in-out;
+    }
+
+    @keyframes light-drift {
+      from {
+        transform: scale(1) rotate(0deg);
+      }
+
+      to {
+        transform: scale(1.15) rotate(8deg);
+      }
+    }
+
+    @keyframes disco-spin {
+      to {
+        transform: scale(1.2) rotate(360deg);
+      }
+    }
+
+    @keyframes disco-hue {
+      to {
+        filter: hue-rotate(360deg) saturate(1.8);
+      }
+    }
+
+    @keyframes sound-color-cycle {
+      to {
+        filter: hue-rotate(360deg);
+      }
+    }
+
+    @keyframes title-glow {
+      from {
+        opacity: 0.82;
+        text-shadow: 0 0 7px rgba(197, 177, 255, 0.7), 0 0 20px rgba(130, 88, 255, 0.48);
+      }
+
+      to {
+        opacity: 1;
+        text-shadow: 0 0 10px rgba(225, 214, 255, 1), 0 0 32px rgba(130, 88, 255, 0.86), 0 0 62px rgba(78, 42, 166, 0.68);
+      }
+    }
+
+    @keyframes bounce {
+      0%, 100% {
+        transform: scale(1);
+      }
+
+      35% {
+        transform: scale(1.16, 0.84);
+      }
+
+      68% {
+        transform: scale(0.94, 1.08);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body.sound-colors,
+      body::before,
+      .title,
+      .title.is-bouncing {
+        animation: none;
+      }
+
+      body.disco::before,
+      body.disco .title,
+      body.disco .mode-switch button[aria-pressed="true"],
+      body.disco .code-form button {
+        animation: none;
+      }
+
+      .title.is-bouncing .title-label,
+      .title.is-bouncing .mode-image {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body data-mode="1">
+  <nav class="mode-switch" aria-label="Mode selection">
+    <button type="button" data-mode="1" aria-label="Mode 1: text" aria-pressed="true">1</button>
+    <button type="button" data-mode="2" aria-label="Mode 2: image" aria-pressed="false">2</button>
+  </nav>
+  <form class="code-form">
+    <input type="text" name="code" placeholder="Enter a code" aria-label="Enter a code" autocomplete="off">
+    <button type="submit">Run</button>
+  </form>
+  <p class="code-message" role="status" aria-live="polite"></p>
+  <button class="title" type="button" aria-label="depression — drag or move with the arrow keys">
+    <span class="title-label">depression</span>
+    <img class="mode-image" src="mode2.png" alt="" draggable="false">
+  </button>
+  <script>
+    const title = document.querySelector(".title");
+    const modeButtons = document.querySelectorAll(".mode-switch button");
+    const codeForm = document.querySelector(".code-form");
+    const codeInput = codeForm.elements.code;
+    const codeMessage = document.querySelector(".code-message");
+    let audioContext;
+    let soundColorTimeout;
+    let offsetX = 0;
+    let offsetY = 0;
+    let startPointerX = 0;
+    let startPointerY = 0;
+    let startOffsetX = 0;
+    let startOffsetY = 0;
+    let originLeft = 0;
+    let originTop = 0;
+    let isDragging = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    let lastPointerTime = 0;
+    let pointerVelocityX = 0;
+    let pointerVelocityY = 0;
+    let gravityFrame = 0;
+    let lastFrameTime = 0;
+    let velocityX = 0;
+    let velocityY = 0;
+
+    modeButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const mode = button.dataset.mode;
+        if (document.body.dataset.mode === mode) return;
+
+        document.body.dataset.mode = mode;
+        modeButtons.forEach((modeButton) => {
+          modeButton.setAttribute("aria-pressed", String(modeButton === button));
+        });
+        title.classList.remove("is-bouncing");
+        title.setAttribute(
+          "aria-label",
+          mode === "2"
+            ? "Image — drag or move with the arrow keys"
+            : "depression — drag or move with the arrow keys"
+        );
+        cancelAnimationFrame(gravityFrame);
+        gravityFrame = 0;
+        velocityX = 0;
+        velocityY = 0;
+        offsetX = 0;
+        offsetY = 0;
+        title.style.setProperty("--move-x", "0px");
+        title.style.setProperty("--move-y", "0px");
+      });
+    });
+
+    function playQuietTone() {
+      const AudioContextConstructor = window.AudioContext;
+      if (!AudioContextConstructor) {
+        codeMessage.textContent = "This browser does not support audio playback.";
+        return;
+      }
+
+      if (!audioContext) {
+        audioContext = new AudioContextConstructor();
+      }
+
+      const createTone = () => {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const startTime = audioContext.currentTime;
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(Math.min(2200, audioContext.sampleRate * 0.4), startTime);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.018, startTime + 0.08);
+        gain.gain.setValueAtTime(0.018, startTime + 9.9);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 10);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(startTime);
+        document.body.classList.remove("sound-colors");
+        void document.body.offsetWidth;
+        document.body.classList.add("sound-colors");
+        window.clearTimeout(soundColorTimeout);
+        soundColorTimeout = window.setTimeout(() => {
+          document.body.classList.remove("sound-colors");
+        }, 10000);
+        oscillator.stop(startTime + 10);
+        oscillator.addEventListener("ended", () => {
+          oscillator.disconnect();
+          gain.disconnect();
+        }, { once: true });
+      };
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume().then(createTone).catch(() => {
+          codeMessage.textContent = "The browser blocked audio playback.";
+        });
+      } else {
+        createTone();
+      }
+    }
+
+    codeForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const code = codeInput.value.trim().toLowerCase();
+
+      if (code === "perfidnie" || code === "perfidious") {
+        const discoEnabled = document.body.classList.toggle("disco");
+        codeMessage.textContent = discoEnabled
+          ? "Disco mode on."
+          : "Disco mode off.";
+      } else if (code === "depresja" || code === "depression") {
+        codeMessage.textContent = "";
+        playQuietTone();
+      } else {
+        codeMessage.textContent = "Unknown code.";
+      }
+    });
+
+    document.addEventListener("pointermove", (event) => {
+      document.documentElement.style.setProperty("--pointer-x", `${event.clientX}px`);
+      document.documentElement.style.setProperty("--pointer-y", `${event.clientY}px`);
+    });
+
+    function setPosition(left, top) {
+      const rect = title.getBoundingClientRect();
+      const maxLeft = Math.max(0, window.innerWidth - rect.width);
+      const maxTop = Math.max(0, window.innerHeight - rect.height);
+      const boundedLeft = Math.min(maxLeft, Math.max(0, left));
+      const boundedTop = Math.min(maxTop, Math.max(0, top));
+
+      offsetX = boundedLeft - (rect.left - offsetX);
+      offsetY = boundedTop - (rect.top - offsetY);
+      title.style.setProperty("--move-x", `${offsetX}px`);
+      title.style.setProperty("--move-y", `${offsetY}px`);
+    }
+
+    function bounce() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      title.classList.remove("is-bouncing");
+      void title.offsetWidth;
+      title.classList.add("is-bouncing");
+    }
+
+    function startGravity(initialVelocityX = 0, initialVelocityY = 0) {
+      cancelAnimationFrame(gravityFrame);
+      gravityFrame = 0;
+      lastFrameTime = 0;
+      velocityX = initialVelocityX;
+      velocityY = initialVelocityY;
+      gravityFrame = requestAnimationFrame(applyGravity);
+    }
+
+    function applyGravity(timestamp) {
+      if (isDragging) {
+        gravityFrame = 0;
+        return;
+      }
+
+      const elapsed = lastFrameTime
+        ? Math.min((timestamp - lastFrameTime) / 1000, 0.04)
+        : 0;
+      lastFrameTime = timestamp;
+      const steps = document.body.dataset.mode === "2" ? 4 : 1;
+
+      for (let step = 0; step < steps; step++) {
+        const gravity = document.body.dataset.mode === "2" ? 8 : 1600;
+        velocityY += gravity * elapsed;
+
+        const rect = title.getBoundingClientRect();
+        const maxLeft = Math.max(0, window.innerWidth - rect.width);
+        const floor = Math.max(0, window.innerHeight - rect.height);
+        let nextLeft = rect.left + velocityX * elapsed;
+        const nextTop = rect.top + velocityY * elapsed;
+
+        if (nextLeft < 0) {
+          nextLeft = 0;
+          velocityX = Math.abs(velocityX) * 0.65;
+          bounce();
+        } else if (nextLeft > maxLeft) {
+          nextLeft = maxLeft;
+          velocityX = -Math.abs(velocityX) * 0.65;
+          bounce();
+        } else {
+          velocityX *= Math.pow(0.55, elapsed);
+        }
+
+        if (nextTop <= 0) {
+          setPosition(nextLeft, 0);
+          velocityY = Math.abs(velocityY) * 0.56;
+          bounce();
+        } else if (nextTop >= floor) {
+          setPosition(nextLeft, floor);
+          velocityY *= -0.56;
+          bounce();
+          if (Math.abs(velocityY) < 55 && Math.abs(velocityX) < 35) {
+            gravityFrame = 0;
+            velocityX = 0;
+            velocityY = 0;
+            return;
+          }
+        } else {
+          setPosition(nextLeft, nextTop);
+        }
+      }
+
+      gravityFrame = requestAnimationFrame(applyGravity);
+    }
+
+    title.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+
+      const rect = title.getBoundingClientRect();
+      cancelAnimationFrame(gravityFrame);
+      gravityFrame = 0;
+      velocityX = 0;
+      velocityY = 0;
+      isDragging = true;
+      startPointerX = event.clientX;
+      startPointerY = event.clientY;
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      lastPointerTime = event.timeStamp;
+      pointerVelocityX = 0;
+      pointerVelocityY = 0;
+      startOffsetX = offsetX;
+      startOffsetY = offsetY;
+      originLeft = rect.left - offsetX;
+      originTop = rect.top - offsetY;
+      title.classList.remove("is-bouncing");
+      title.classList.add("is-dragging");
+      title.setPointerCapture(event.pointerId);
+    });
+
+    title.addEventListener("pointermove", (event) => {
+      if (!isDragging) return;
+
+      const elapsed = Math.max((event.timeStamp - lastPointerTime) / 1000, 0.001);
+      pointerVelocityX = (event.clientX - lastPointerX) / elapsed;
+      pointerVelocityY = (event.clientY - lastPointerY) / elapsed;
+      const speed = Math.hypot(pointerVelocityX, pointerVelocityY);
+      if (speed > 1800) {
+        pointerVelocityX *= 1800 / speed;
+        pointerVelocityY *= 1800 / speed;
+      }
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      lastPointerTime = event.timeStamp;
+
+      setPosition(
+        originLeft + startOffsetX + event.clientX - startPointerX,
+        originTop + startOffsetY + event.clientY - startPointerY
+      );
+    });
+
+    function endDrag(event) {
+      if (!isDragging) return;
+
+      isDragging = false;
+      title.classList.remove("is-dragging");
+      if (title.hasPointerCapture(event.pointerId)) {
+        title.releasePointerCapture(event.pointerId);
+      }
+      bounce();
+      const recentMove = event.timeStamp - lastPointerTime < 120;
+      startGravity(
+        recentMove ? pointerVelocityX : 0,
+        recentMove ? pointerVelocityY : 0
+      );
+    }
+
+    title.addEventListener("pointerup", endDrag);
+    title.addEventListener("pointercancel", endDrag);
+    title.addEventListener("animationend", (event) => {
+      if (event.animationName === "bounce") {
+        title.classList.remove("is-bouncing");
+      }
+    });
+
+    title.addEventListener("keydown", (event) => {
+      const step = event.shiftKey ? 30 : 12;
+      const moves = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step]
+      };
+      const move = moves[event.key];
+      if (!move) return;
+
+      event.preventDefault();
+      const rect = title.getBoundingClientRect();
+      setPosition(rect.left + move[0], rect.top + move[1]);
+      bounce();
+      startGravity();
+    });
+  </script>
+</body>
+</html>
